@@ -1,0 +1,851 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>time:matters — Inbound Air Freight Order Fulfillment Process</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    background: #FFFFFF;
+    color: #1A1A2E;
+    overflow-x: auto;
+    overflow-y: auto;
+  }
+  .header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 18px 40px;
+    background: #FFFFFF;
+    border-bottom: 2px solid #E0E0E0;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+  }
+  .header-left {
+    display: flex;
+    align-items: baseline;
+    gap: 12px;
+  }
+  .brand {
+    font-size: 22px;
+    font-weight: 700;
+    color: #CC0000;
+    letter-spacing: -0.5px;
+  }
+  .brand-sub {
+    font-size: 13px;
+    color: #888;
+    font-weight: 400;
+  }
+  .header-center {
+    font-size: 16px;
+    font-weight: 600;
+    color: #1A1A2E;
+    letter-spacing: -0.3px;
+  }
+  .header-right {
+    font-size: 12px;
+    color: #777;
+    text-align: right;
+    line-height: 1.5;
+  }
+  .diagram-container {
+    padding: 30px 40px 80px 40px;
+    min-width: 1920px;
+  }
+  /* Tooltip */
+  .ext-tooltip {
+    position: absolute;
+    background: #1A1A2E;
+    color: #FFF;
+    padding: 8px 14px;
+    border-radius: 6px;
+    font-size: 12px;
+    font-weight: 400;
+    line-height: 1.4;
+    max-width: 280px;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 0.2s;
+    z-index: 200;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+  }
+  .ext-tooltip::after {
+    content: '';
+    position: absolute;
+    top: 100%;
+    left: 20px;
+    border: 6px solid transparent;
+    border-top-color: #1A1A2E;
+  }
+  /* Legend */
+  .legend {
+    position: fixed;
+    bottom: 20px;
+    left: 40px;
+    background: #FFF;
+    border: 1px solid #DDD;
+    border-radius: 8px;
+    padding: 16px 20px;
+    font-size: 11px;
+    color: #555;
+    z-index: 100;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+  }
+  .legend-title {
+    font-weight: 600;
+    font-size: 12px;
+    color: #1A1A2E;
+    margin-bottom: 10px;
+  }
+  .legend-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 6px;
+  }
+  .legend-shape {
+    flex-shrink: 0;
+  }
+  /* Watermark */
+  .watermark {
+    position: fixed;
+    bottom: 24px;
+    right: 40px;
+    font-size: 13px;
+    color: #D0D0D0;
+    font-weight: 300;
+    letter-spacing: 0.5px;
+    z-index: 100;
+  }
+  /* SVG text */
+  svg text {
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="header-left">
+    <span class="brand">time:matters</span>
+    <span class="brand-sub">a Lufthansa Cargo company</span>
+  </div>
+  <div class="header-center">Urgent Air Freight: Inbound Order Fulfillment Process</div>
+  <div class="header-right">Internal Operations Reference<br>DDP &amp; FCA Incoterm Variants</div>
+</div>
+
+<div class="ext-tooltip" id="tooltip"></div>
+
+<div class="diagram-container">
+<svg xmlns="http://www.w3.org/2000/svg" width="5400" height="1520" viewBox="0 0 5400 1520">
+  <defs>
+    <marker id="arrow" markerWidth="8" markerHeight="6" refX="8" refY="3" orient="auto">
+      <path d="M0,0 L8,3 L0,6 Z" fill="#555"/>
+    </marker>
+    <marker id="arrow-green" markerWidth="8" markerHeight="6" refX="8" refY="3" orient="auto">
+      <path d="M0,0 L8,3 L0,6 Z" fill="#2E7D32"/>
+    </marker>
+    <marker id="arrow-orange" markerWidth="8" markerHeight="6" refX="8" refY="3" orient="auto">
+      <path d="M0,0 L8,3 L0,6 Z" fill="#E65100"/>
+    </marker>
+    <marker id="arrow-dash" markerWidth="8" markerHeight="6" refX="8" refY="3" orient="auto">
+      <path d="M0,0 L8,3 L0,6 Z" fill="#2196F3"/>
+    </marker>
+    <filter id="shadow" x="-4%" y="-4%" width="108%" height="116%">
+      <feDropShadow dx="0" dy="1" stdDeviation="2" flood-opacity="0.08"/>
+    </filter>
+  </defs>
+
+  <!-- ========== SWIM LANE BACKGROUNDS ========== -->
+  <!-- Lane 1: Customer -->
+  <rect x="0" y="0" width="5400" height="220" fill="#FAFAFA" stroke="#E0E0E0" stroke-width="1"/>
+  <!-- Lane 2: Operations -->
+  <rect x="0" y="220" width="5400" height="320" fill="#FFFFFF" stroke="#E0E0E0" stroke-width="1"/>
+  <!-- Lane 3: First Mile -->
+  <rect x="0" y="540" width="5400" height="200" fill="#FAFAFA" stroke="#E0E0E0" stroke-width="1"/>
+  <!-- Lane 4: Air Carrier -->
+  <rect x="0" y="740" width="5400" height="220" fill="#FFFFFF" stroke="#E0E0E0" stroke-width="1"/>
+  <!-- Lane 5: Customs & Ground -->
+  <rect x="0" y="960" width="5400" height="280" fill="#FAFAFA" stroke="#E0E0E0" stroke-width="1"/>
+  <!-- Lane 6: Last Mile -->
+  <rect x="0" y="1240" width="5400" height="280" fill="#FFFFFF" stroke="#E0E0E0" stroke-width="1"/>
+
+  <!-- ========== SWIM LANE LABELS ========== -->
+  <rect x="0" y="0" width="180" height="220" fill="#1A1A2E" rx="0"/>
+  <text x="90" y="105" text-anchor="middle" fill="#FFF" font-size="13" font-weight="600">Customer</text>
+
+  <rect x="0" y="220" width="180" height="320" fill="#1A1A2E" rx="0"/>
+  <text x="90" y="360" text-anchor="middle" fill="#FFF" font-size="13" font-weight="600">Operations /</text>
+  <text x="90" y="380" text-anchor="middle" fill="#FFF" font-size="13" font-weight="600">Customer Service</text>
+  <text x="90" y="400" text-anchor="middle" fill="#FFF" font-size="11" font-weight="400" opacity="0.7">(24/7)</text>
+
+  <rect x="0" y="540" width="180" height="200" fill="#1A1A2E" rx="0"/>
+  <text x="90" y="640" text-anchor="middle" fill="#FFF" font-size="13" font-weight="600">First Mile</text>
+  <text x="90" y="658" text-anchor="middle" fill="#FFF" font-size="13" font-weight="600">Partner</text>
+
+  <rect x="0" y="740" width="180" height="220" fill="#1A1A2E" rx="0"/>
+  <text x="90" y="840" text-anchor="middle" fill="#FFF" font-size="13" font-weight="600">Air Carrier /</text>
+  <text x="90" y="858" text-anchor="middle" fill="#FFF" font-size="13" font-weight="600">Airport</text>
+
+  <rect x="0" y="960" width="180" height="280" fill="#1A1A2E" rx="0"/>
+  <text x="90" y="1085" text-anchor="middle" fill="#FFF" font-size="13" font-weight="600">Customs &amp;</text>
+  <text x="90" y="1103" text-anchor="middle" fill="#FFF" font-size="13" font-weight="600">Ground Handling</text>
+
+  <rect x="0" y="1240" width="180" height="280" fill="#1A1A2E" rx="0"/>
+  <text x="90" y="1370" text-anchor="middle" fill="#FFF" font-size="13" font-weight="600">Last Mile</text>
+  <text x="90" y="1388" text-anchor="middle" fill="#FFF" font-size="13" font-weight="600">Delivery</text>
+
+  <!-- ========== STAGE COLUMN HEADERS ========== -->
+  <line x1="180" y1="0" x2="180" y2="1520" stroke="#E0E0E0" stroke-width="1"/>
+
+  <!-- Stage labels (subtle, at very top of each column area) -->
+  <text x="420" y="18" text-anchor="middle" fill="#AAA" font-size="10" font-weight="500">STAGE 1: ORDER INTAKE</text>
+  <text x="1050" y="18" text-anchor="middle" fill="#AAA" font-size="10" font-weight="500">STAGE 2: QUOTATION &amp; BOOKING</text>
+  <text x="1700" y="18" text-anchor="middle" fill="#AAA" font-size="10" font-weight="500">STAGE 3: FIRST MILE</text>
+  <text x="2300" y="18" text-anchor="middle" fill="#AAA" font-size="10" font-weight="500">STAGE 4: AWB &amp; CHECK-IN</text>
+  <text x="2980" y="18" text-anchor="middle" fill="#AAA" font-size="10" font-weight="500">STAGE 5: IN-FLIGHT</text>
+  <text x="3450" y="18" text-anchor="middle" fill="#AAA" font-size="10" font-weight="500">STAGE 6: ARRIVAL</text>
+  <text x="4050" y="18" text-anchor="middle" fill="#AAA" font-size="10" font-weight="500">STAGE 7: CUSTOMS</text>
+  <text x="4600" y="18" text-anchor="middle" fill="#AAA" font-size="10" font-weight="500">STAGE 8: LAST MILE</text>
+  <text x="5120" y="18" text-anchor="middle" fill="#AAA" font-size="10" font-weight="500">STAGE 9: CLOSURE</text>
+
+  <!-- Subtle vertical stage dividers -->
+  <line x1="700" y1="0" x2="700" y2="1520" stroke="#F0F0F0" stroke-width="1" stroke-dasharray="4,4"/>
+  <line x1="1380" y1="0" x2="1380" y2="1520" stroke="#F0F0F0" stroke-width="1" stroke-dasharray="4,4"/>
+  <line x1="1980" y1="0" x2="1980" y2="1520" stroke="#F0F0F0" stroke-width="1" stroke-dasharray="4,4"/>
+  <line x1="2680" y1="0" x2="2680" y2="1520" stroke="#F0F0F0" stroke-width="1" stroke-dasharray="4,4"/>
+  <line x1="3200" y1="0" x2="3200" y2="1520" stroke="#F0F0F0" stroke-width="1" stroke-dasharray="4,4"/>
+  <line x1="3700" y1="0" x2="3700" y2="1520" stroke="#F0F0F0" stroke-width="1" stroke-dasharray="4,4"/>
+  <line x1="4300" y1="0" x2="4300" y2="1520" stroke="#F0F0F0" stroke-width="1" stroke-dasharray="4,4"/>
+  <line x1="4850" y1="0" x2="4850" y2="1520" stroke="#F0F0F0" stroke-width="1" stroke-dasharray="4,4"/>
+
+
+  <!-- ================================================================ -->
+  <!-- STAGE 1: ORDER INTAKE & QUALIFICATION                            -->
+  <!-- ================================================================ -->
+
+  <!-- S1-C1: Customer submits request (Customer lane) -->
+  <g filter="url(#shadow)">
+    <!-- Parallelogram for data input -->
+    <polygon points="240,80 460,80 440,140 220,140" fill="#FFF" stroke="#333" stroke-width="1.5"/>
+    <text x="340" y="106" text-anchor="middle" fill="#333" font-size="11" font-weight="500">Shipment request</text>
+    <text x="340" y="121" text-anchor="middle" fill="#777" font-size="10">(phone / portal / email)</text>
+  </g>
+
+  <!-- Arrow: Customer -> Ops -->
+  <line x1="340" y1="140" x2="340" y2="270" stroke="#555" stroke-width="1.5" marker-end="url(#arrow)"/>
+
+  <!-- S1-O1: Ops receives in OMS (Operations lane) -->
+  <g filter="url(#shadow)">
+    <rect x="260" y="270" width="170" height="60" rx="8" fill="#FFF" stroke="#333" stroke-width="1.5"/>
+    <text x="345" y="295" text-anchor="middle" fill="#333" font-size="11" font-weight="500">Receive request</text>
+    <text x="345" y="310" text-anchor="middle" fill="#888" font-size="9">[Order Management System]</text>
+  </g>
+
+  <!-- Arrow: Receive -> Qualify -->
+  <line x1="430" y1="300" x2="480" y2="300" stroke="#555" stroke-width="1.5" marker-end="url(#arrow)"/>
+
+  <!-- S1-O2: Qualify shipment -->
+  <g filter="url(#shadow)">
+    <rect x="480" y="270" width="170" height="60" rx="8" fill="#FFF" stroke="#333" stroke-width="1.5"/>
+    <rect x="480" y="270" width="4" height="60" rx="2" fill="#E53935"/>
+    <text x="568" y="293" text-anchor="middle" fill="#333" font-size="11" font-weight="500">Qualify shipment</text>
+    <text x="568" y="308" text-anchor="middle" fill="#888" font-size="9">commodity, dims, SLA</text>
+  </g>
+
+  <!-- Arrow: Qualify -> Incoterm Decision -->
+  <line x1="565" y1="330" x2="565" y2="380" stroke="#555" stroke-width="1.5" marker-end="url(#arrow)"/>
+
+  <!-- S1-D1: Incoterm Decision Diamond -->
+  <g class="decision-diamond" data-decision="incoterm-1" filter="url(#shadow)">
+    <polygon points="565,385 635,430 565,475 495,430" fill="#FFF3CD" stroke="#333" stroke-width="1.5"/>
+    <text x="565" y="427" text-anchor="middle" fill="#333" font-size="10" font-weight="600">DDP</text>
+    <text x="565" y="440" text-anchor="middle" fill="#333" font-size="10" font-weight="600">or FCA?</text>
+  </g>
+
+  <!-- DDP label -->
+  <text x="648" y="410" fill="#2E7D32" font-size="9" font-weight="600">DDP</text>
+  <!-- FCA label -->
+  <text x="648" y="455" fill="#E65100" font-size="9" font-weight="600">FCA</text>
+
+  <!-- DDP path arrow (right, then down to a note) -->
+  <line x1="635" y1="415" x2="680" y2="415" stroke="#2E7D32" stroke-width="1.5" stroke-dasharray="4,3"/>
+  <g>
+    <rect x="680" y="395" width="155" height="40" rx="6" fill="#E8F5E9" stroke="#2E7D32" stroke-width="1" stroke-dasharray="3,2"/>
+    <text x="757" y="412" text-anchor="middle" fill="#2E7D32" font-size="9" font-weight="500">Full chain responsibility</text>
+    <text x="757" y="424" text-anchor="middle" fill="#2E7D32" font-size="9">incl. duties &amp; last mile</text>
+  </g>
+
+  <!-- FCA path arrow -->
+  <line x1="635" y1="450" x2="680" y2="450" stroke="#E65100" stroke-width="1.5" stroke-dasharray="4,3"/>
+  <g>
+    <rect x="680" y="440" width="155" height="36" rx="6" fill="#FFF3E0" stroke="#E65100" stroke-width="1" stroke-dasharray="3,2"/>
+    <text x="757" y="455" text-anchor="middle" fill="#E65100" font-size="9" font-weight="500">Ends at named carrier loc.</text>
+    <text x="757" y="467" text-anchor="middle" fill="#E65100" font-size="9">Buyer takes over</text>
+  </g>
+
+  <!-- External System: Customer Booking Portal -->
+  <g class="ext-system" data-tooltip="Customer-facing portal for submitting and tracking urgent shipment requests">
+    <rect x="210" y="165" width="175" height="40" rx="8" fill="#E8F4FD" stroke="#2196F3" stroke-width="1.5" stroke-dasharray="5,3"/>
+    <text x="297" y="183" text-anchor="middle" fill="#1565C0" font-size="10" font-weight="500">[Customer Booking Portal]</text>
+    <text x="297" y="196" text-anchor="middle" fill="#1976D2" font-size="9">Order submission</text>
+  </g>
+  <line x1="297" y1="165" x2="320" y2="140" stroke="#2196F3" stroke-width="1" stroke-dasharray="4,3" marker-end="url(#arrow-dash)"/>
+
+
+  <!-- ================================================================ -->
+  <!-- STAGE 2: QUOTATION & BOOKING                                     -->
+  <!-- ================================================================ -->
+
+  <!-- Arrow from decision merge to Stage 2 -->
+  <line x1="565" y1="475" x2="565" y2="500" stroke="#555" stroke-width="1.5"/>
+  <line x1="565" y1="500" x2="880" y2="500" stroke="#555" stroke-width="1.5"/>
+  <line x1="880" y1="500" x2="880" y2="370" stroke="#555" stroke-width="1.5" marker-end="url(#arrow)"/>
+
+  <!-- S2-O1: Query flight availability -->
+  <g filter="url(#shadow)">
+    <rect x="850" y="310" width="170" height="56" rx="8" fill="#FFF" stroke="#333" stroke-width="1.5"/>
+    <text x="935" y="333" text-anchor="middle" fill="#333" font-size="11" font-weight="500">Query flights</text>
+    <text x="935" y="348" text-anchor="middle" fill="#888" font-size="9">availability &amp; routing</text>
+  </g>
+
+  <!-- Arrow: Flights -> Capacity -->
+  <line x1="1020" y1="338" x2="1060" y2="338" stroke="#555" stroke-width="1.5" marker-end="url(#arrow)"/>
+
+  <!-- S2-O2: Query freight capacity -->
+  <g filter="url(#shadow)">
+    <rect x="1060" y="310" width="170" height="56" rx="8" fill="#FFF" stroke="#333" stroke-width="1.5"/>
+    <text x="1145" y="333" text-anchor="middle" fill="#333" font-size="11" font-weight="500">Query capacity &amp; rates</text>
+    <text x="1145" y="348" text-anchor="middle" fill="#888" font-size="9">cargo partners</text>
+  </g>
+
+  <!-- Arrow: Capacity -> Quotation -->
+  <line x1="1145" y1="366" x2="1145" y2="400" stroke="#555" stroke-width="1.5" marker-end="url(#arrow)"/>
+
+  <!-- S2-O3: Quotation generated (parallelogram) -->
+  <g filter="url(#shadow)">
+    <polygon points="1070,403 1240,403 1220,450 1050,450" fill="#FFF" stroke="#333" stroke-width="1.5"/>
+    <text x="1145" y="424" text-anchor="middle" fill="#333" font-size="11" font-weight="500">Generate quotation</text>
+    <text x="1145" y="438" text-anchor="middle" fill="#888" font-size="9">send to customer</text>
+  </g>
+
+  <!-- Arrow: Quotation -> Customer approval (up to customer lane) -->
+  <line x1="1145" y1="403" x2="1145" y2="145" stroke="#555" stroke-width="1.5" marker-end="url(#arrow)"/>
+
+  <!-- S2-C1: Customer approves (Customer lane) -->
+  <g filter="url(#shadow)">
+    <rect x="1065" y="85" width="160" height="56" rx="8" fill="#FFF" stroke="#333" stroke-width="1.5"/>
+    <text x="1145" y="108" text-anchor="middle" fill="#333" font-size="11" font-weight="500">Approve &amp; confirm</text>
+    <text x="1145" y="123" text-anchor="middle" fill="#888" font-size="9">booking</text>
+  </g>
+
+  <!-- Arrow: Approval -> Booking logged -->
+  <line x1="1225" y1="113" x2="1270" y2="113" stroke="#555" stroke-width="1.5"/>
+  <line x1="1270" y1="113" x2="1270" y2="310" stroke="#555" stroke-width="1.5" marker-end="url(#arrow)"/>
+
+  <!-- S2-O4: Booking logged -->
+  <g filter="url(#shadow)">
+    <rect x="1230" y="310" width="145" height="56" rx="8" fill="#FFF" stroke="#333" stroke-width="1.5"/>
+    <text x="1302" y="333" text-anchor="middle" fill="#333" font-size="11" font-weight="500">Log booking</text>
+    <text x="1302" y="348" text-anchor="middle" fill="#888" font-size="9">[Order Mgmt System]</text>
+  </g>
+
+  <!-- External System: Amadeus -->
+  <g class="ext-system" data-tooltip="Real-time flight scheduling, routing options, and seat/cargo capacity availability">
+    <rect x="830" y="238" width="175" height="40" rx="8" fill="#E8F4FD" stroke="#2196F3" stroke-width="1.5" stroke-dasharray="5,3"/>
+    <text x="917" y="255" text-anchor="middle" fill="#1565C0" font-size="10" font-weight="500">Amadeus</text>
+    <text x="917" y="268" text-anchor="middle" fill="#1976D2" font-size="9">Flight scheduling &amp; availability</text>
+  </g>
+  <line x1="917" y1="278" x2="917" y2="310" stroke="#2196F3" stroke-width="1" stroke-dasharray="4,3" marker-end="url(#arrow-dash)"/>
+
+  <!-- External System: Cargo.one / Shipster -->
+  <g class="ext-system" data-tooltip="Freight marketplace for comparing cargo space availability and spot rates across airlines">
+    <rect x="1040" y="238" width="195" height="40" rx="8" fill="#E8F4FD" stroke="#2196F3" stroke-width="1.5" stroke-dasharray="5,3"/>
+    <text x="1137" y="255" text-anchor="middle" fill="#1565C0" font-size="10" font-weight="500">Cargo.one / Shipster</text>
+    <text x="1137" y="268" text-anchor="middle" fill="#1976D2" font-size="9">Freight space &amp; rate queries</text>
+  </g>
+  <line x1="1145" y1="278" x2="1145" y2="310" stroke="#2196F3" stroke-width="1" stroke-dasharray="4,3" marker-end="url(#arrow-dash)"/>
+
+
+  <!-- ================================================================ -->
+  <!-- STAGE 3: FIRST MILE DISPATCH                                     -->
+  <!-- ================================================================ -->
+
+  <!-- Arrow: Booking -> First Mile dispatch -->
+  <line x1="1375" y1="338" x2="1430" y2="338" stroke="#555" stroke-width="1.5"/>
+  <line x1="1430" y1="338" x2="1430" y2="590" stroke="#555" stroke-width="1.5" marker-end="url(#arrow)"/>
+
+  <!-- S3-F1: Dispatch courier -->
+  <g filter="url(#shadow)">
+    <rect x="1420" y="590" width="170" height="56" rx="8" fill="#FFF" stroke="#333" stroke-width="1.5"/>
+    <rect x="1420" y="590" width="4" height="56" rx="2" fill="#E53935"/>
+    <text x="1508" y="613" text-anchor="middle" fill="#333" font-size="11" font-weight="500">Dispatch courier</text>
+    <text x="1508" y="628" text-anchor="middle" fill="#888" font-size="9">first mile partner</text>
+  </g>
+
+  <!-- Arrow: Dispatch -> Collect -->
+  <line x1="1590" y1="618" x2="1630" y2="618" stroke="#555" stroke-width="1.5" marker-end="url(#arrow)"/>
+
+  <!-- S3-F2: Collect shipment -->
+  <g filter="url(#shadow)">
+    <rect x="1630" y="590" width="170" height="56" rx="8" fill="#FFF" stroke="#333" stroke-width="1.5"/>
+    <text x="1715" y="613" text-anchor="middle" fill="#333" font-size="11" font-weight="500">Collect shipment</text>
+    <text x="1715" y="628" text-anchor="middle" fill="#888" font-size="9">customer pickup location</text>
+  </g>
+
+  <!-- Arrow: Collect -> Transport to airport -->
+  <line x1="1800" y1="618" x2="1840" y2="618" stroke="#555" stroke-width="1.5"/>
+  <line x1="1840" y1="618" x2="1840" y2="690" stroke="#555" stroke-width="1.5" marker-end="url(#arrow)"/>
+
+  <!-- S3-F3: Transport to departure airport -->
+  <g filter="url(#shadow)">
+    <rect x="1760" y="690" width="170" height="48" rx="8" fill="#FFF" stroke="#333" stroke-width="1.5"/>
+    <text x="1845" y="710" text-anchor="middle" fill="#333" font-size="11" font-weight="500">Transport to airport</text>
+    <text x="1845" y="724" text-anchor="middle" fill="#888" font-size="9">departure terminal</text>
+  </g>
+
+  <!-- Arrow: Transport -> Terminal confirmed (into Air Carrier lane) -->
+  <line x1="1930" y1="714" x2="1970" y2="714" stroke="#555" stroke-width="1.5"/>
+  <line x1="1970" y1="714" x2="1970" y2="790" stroke="#555" stroke-width="1.5" marker-end="url(#arrow)"/>
+
+  <!-- S3-A1: Arrival confirmed at terminal -->
+  <g filter="url(#shadow)">
+    <rect x="1890" y="790" width="170" height="48" rx="8" fill="#FFF" stroke="#333" stroke-width="1.5"/>
+    <text x="1975" y="810" text-anchor="middle" fill="#333" font-size="11" font-weight="500">Terminal arrival</text>
+    <text x="1975" y="824" text-anchor="middle" fill="#888" font-size="9">confirmed</text>
+  </g>
+
+
+  <!-- ================================================================ -->
+  <!-- STAGE 4: AWB & CHECK-IN                                          -->
+  <!-- ================================================================ -->
+
+  <!-- Arrow: Terminal -> AWB Draft (back up to Ops lane) -->
+  <line x1="1975" y1="790" x2="1975" y2="770" stroke="#555" stroke-width="1.5"/>
+  <line x1="1975" y1="770" x2="2100" y2="770" stroke="#555" stroke-width="1.5"/>
+  <line x1="2100" y1="770" x2="2100" y2="430" stroke="#555" stroke-width="1.5" marker-end="url(#arrow)"/>
+
+  <!-- S4-O1: AWB drafted -->
+  <g filter="url(#shadow)">
+    <rect x="2030" y="375" width="150" height="52" rx="8" fill="#FFF" stroke="#333" stroke-width="1.5"/>
+    <text x="2105" y="398" text-anchor="middle" fill="#333" font-size="11" font-weight="500">Draft AWB</text>
+    <text x="2105" y="412" text-anchor="middle" fill="#888" font-size="9">Air Waybill</text>
+  </g>
+
+  <!-- Arrow: Draft -> Submit -->
+  <line x1="2180" y1="401" x2="2220" y2="401" stroke="#555" stroke-width="1.5" marker-end="url(#arrow)"/>
+
+  <!-- S4-O2: AWB submitted & approved -->
+  <g filter="url(#shadow)">
+    <rect x="2220" y="375" width="150" height="52" rx="8" fill="#FFF" stroke="#333" stroke-width="1.5"/>
+    <text x="2295" y="398" text-anchor="middle" fill="#333" font-size="11" font-weight="500">AWB approved</text>
+    <text x="2295" y="412" text-anchor="middle" fill="#888" font-size="9">&amp; cut (finalized)</text>
+  </g>
+
+  <!-- Arrow: AWB -> Check-in (down to Air Carrier lane) -->
+  <line x1="2295" y1="427" x2="2295" y2="790" stroke="#555" stroke-width="1.5" marker-end="url(#arrow)"/>
+
+  <!-- S4-A1: Checked in at terminal -->
+  <g filter="url(#shadow)">
+    <rect x="2220" y="790" width="155" height="52" rx="8" fill="#FFF" stroke="#333" stroke-width="1.5"/>
+    <rect x="2220" y="790" width="4" height="52" rx="2" fill="#E53935"/>
+    <text x="2300" y="812" text-anchor="middle" fill="#333" font-size="11" font-weight="500">Check-in</text>
+    <text x="2300" y="826" text-anchor="middle" fill="#888" font-size="9">departure terminal</text>
+  </g>
+
+  <!-- Arrow: Check-in -> Loading priority -->
+  <line x1="2375" y1="816" x2="2430" y2="816" stroke="#555" stroke-width="1.5" marker-end="url(#arrow)"/>
+
+  <!-- S4-A2: High loading priority -->
+  <g filter="url(#shadow)">
+    <rect x="2430" y="790" width="160" height="52" rx="8" fill="#FFF" stroke="#333" stroke-width="1.5"/>
+    <rect x="2430" y="790" width="4" height="52" rx="2" fill="#E53935"/>
+    <text x="2513" y="812" text-anchor="middle" fill="#333" font-size="11" font-weight="500">Priority loading</text>
+    <text x="2513" y="826" text-anchor="middle" fill="#888" font-size="9">apron team monitors</text>
+  </g>
+
+  <!-- External System: IATA e-AWB -->
+  <g class="ext-system" data-tooltip="Electronic Air Waybill network for digital AWB issuance, airline approval, and regulatory compliance">
+    <rect x="2010" y="300" width="185" height="40" rx="8" fill="#E8F4FD" stroke="#2196F3" stroke-width="1.5" stroke-dasharray="5,3"/>
+    <text x="2102" y="317" text-anchor="middle" fill="#1565C0" font-size="10" font-weight="500">IATA e-AWB Network</text>
+    <text x="2102" y="330" text-anchor="middle" fill="#1976D2" font-size="9">AWB issuance &amp; approval</text>
+  </g>
+  <line x1="2102" y1="340" x2="2102" y2="375" stroke="#2196F3" stroke-width="1" stroke-dasharray="4,3" marker-end="url(#arrow-dash)"/>
+
+
+  <!-- ================================================================ -->
+  <!-- STAGE 5: IN-FLIGHT MONITORING                                    -->
+  <!-- ================================================================ -->
+
+  <!-- Arrow: Loading -> Depart -->
+  <line x1="2590" y1="816" x2="2730" y2="816" stroke="#555" stroke-width="1.5" marker-end="url(#arrow)"/>
+
+  <!-- S5-A1: Aircraft departs -->
+  <g filter="url(#shadow)">
+    <rect x="2730" y="790" width="155" height="52" rx="8" fill="#FFF" stroke="#333" stroke-width="1.5"/>
+    <rect x="2730" y="790" width="4" height="52" rx="2" fill="#E53935"/>
+    <text x="2810" y="812" text-anchor="middle" fill="#333" font-size="11" font-weight="500">Aircraft departs</text>
+    <text x="2810" y="826" text-anchor="middle" fill="#888" font-size="9">booked flight</text>
+  </g>
+
+  <!-- Arrow: Depart -> Ops monitors (up to Ops lane) -->
+  <line x1="2810" y1="790" x2="2810" y2="430" stroke="#555" stroke-width="1.5" marker-end="url(#arrow)"/>
+
+  <!-- S5-O1: Ops monitors flight -->
+  <g filter="url(#shadow)">
+    <rect x="2740" y="375" width="155" height="52" rx="8" fill="#FFF" stroke="#333" stroke-width="1.5"/>
+    <text x="2817" y="398" text-anchor="middle" fill="#333" font-size="11" font-weight="500">Monitor flight</text>
+    <text x="2817" y="412" text-anchor="middle" fill="#888" font-size="9">real-time position</text>
+  </g>
+
+  <!-- Arrow: Monitor -> Push updates to customer -->
+  <line x1="2817" y1="375" x2="2817" y2="340" stroke="#555" stroke-width="1.5"/>
+  <line x1="2817" y1="340" x2="2990" y2="340" stroke="#555" stroke-width="1.5" marker-end="url(#arrow)"/>
+
+  <!-- S5-O2: Status updates -->
+  <g filter="url(#shadow)">
+    <polygon points="3000,316 3175,316 3155,362 2980,362" fill="#FFF" stroke="#333" stroke-width="1.5"/>
+    <text x="3077" y="336" text-anchor="middle" fill="#333" font-size="11" font-weight="500">Push status updates</text>
+    <text x="3077" y="350" text-anchor="middle" fill="#888" font-size="9">to customer</text>
+  </g>
+
+  <!-- Arrow up to customer lane for notification -->
+  <line x1="3077" y1="316" x2="3077" y2="145" stroke="#555" stroke-width="1" stroke-dasharray="4,3"/>
+  <g>
+    <rect x="3010" y="100" width="135" height="40" rx="8" fill="#F5F5F5" stroke="#CCC" stroke-width="1"/>
+    <text x="3077" y="118" text-anchor="middle" fill="#555" font-size="10" font-weight="500">Status received</text>
+    <text x="3077" y="131" text-anchor="middle" fill="#999" font-size="9">by customer</text>
+  </g>
+
+  <!-- External System: Flightradar24 -->
+  <g class="ext-system" data-tooltip="Live ADS-B flight tracking for real-time aircraft position, altitude, and ETA monitoring">
+    <rect x="2720" y="270" width="180" height="40" rx="8" fill="#E8F4FD" stroke="#2196F3" stroke-width="1.5" stroke-dasharray="5,3"/>
+    <text x="2810" y="287" text-anchor="middle" fill="#1565C0" font-size="10" font-weight="500">Flightradar24</text>
+    <text x="2810" y="300" text-anchor="middle" fill="#1976D2" font-size="9">Real-time flight position</text>
+  </g>
+  <line x1="2810" y1="310" x2="2810" y2="375" stroke="#2196F3" stroke-width="1" stroke-dasharray="4,3" marker-end="url(#arrow-dash)"/>
+
+
+  <!-- ================================================================ -->
+  <!-- STAGE 6: ARRIVAL & OFFLOADING                                    -->
+  <!-- ================================================================ -->
+
+  <!-- Arrow: Depart -> Arrive (continue in Air Carrier lane) -->
+  <line x1="2885" y1="816" x2="3260" y2="816" stroke="#555" stroke-width="1.5" marker-end="url(#arrow)"/>
+
+  <!-- S6-A1: Aircraft arrives -->
+  <g filter="url(#shadow)">
+    <rect x="3260" y="790" width="155" height="52" rx="8" fill="#FFF" stroke="#333" stroke-width="1.5"/>
+    <text x="3337" y="812" text-anchor="middle" fill="#333" font-size="11" font-weight="500">Aircraft arrives</text>
+    <text x="3337" y="826" text-anchor="middle" fill="#888" font-size="9">destination airport</text>
+  </g>
+
+  <!-- Arrow: Arrive -> Offload -->
+  <line x1="3415" y1="816" x2="3460" y2="816" stroke="#555" stroke-width="1.5" marker-end="url(#arrow)"/>
+
+  <!-- S6-A2: Freight offloaded -->
+  <g filter="url(#shadow)">
+    <rect x="3460" y="790" width="170" height="52" rx="8" fill="#FFF" stroke="#333" stroke-width="1.5"/>
+    <rect x="3460" y="790" width="4" height="52" rx="2" fill="#E53935"/>
+    <text x="3548" y="808" text-anchor="middle" fill="#333" font-size="11" font-weight="500">Freight offloaded</text>
+    <text x="3548" y="822" text-anchor="middle" fill="#E53935" font-size="9" font-weight="600">SLA: 90 min</text>
+    <text x="3548" y="834" text-anchor="middle" fill="#888" font-size="9">post-arrival</text>
+  </g>
+
+  <!-- Arrow: Offload -> Connecting flight decision -->
+  <line x1="3548" y1="842" x2="3548" y2="880" stroke="#555" stroke-width="1.5" marker-end="url(#arrow)"/>
+
+  <!-- S6-D1: Connecting flight? -->
+  <g class="decision-diamond" data-decision="connection" filter="url(#shadow)">
+    <polygon points="3548,885 3610,920 3548,955 3486,920" fill="#FFF3CD" stroke="#333" stroke-width="1.5"/>
+    <text x="3548" y="917" text-anchor="middle" fill="#333" font-size="9" font-weight="600">Connect</text>
+    <text x="3548" y="929" text-anchor="middle" fill="#333" font-size="9" font-weight="600">flight?</text>
+  </g>
+
+  <!-- Yes: tail-to-tail -->
+  <line x1="3610" y1="920" x2="3660" y2="920" stroke="#555" stroke-width="1.5"/>
+  <text x="3630" y="912" fill="#555" font-size="9">Yes</text>
+  <g filter="url(#shadow)">
+    <rect x="3660" y="896" width="150" height="48" rx="8" fill="#FFF" stroke="#333" stroke-width="1.5"/>
+    <rect x="3660" y="896" width="4" height="48" rx="2" fill="#E53935"/>
+    <text x="3738" y="916" text-anchor="middle" fill="#333" font-size="10" font-weight="500">Tail-to-tail transfer</text>
+    <text x="3738" y="930" text-anchor="middle" fill="#E53935" font-size="9" font-weight="600">min. 40 min transit</text>
+  </g>
+  <!-- Loop back to aircraft departs would be complex; just show it returns to flight -->
+  <line x1="3810" y1="920" x2="3850" y2="920" stroke="#555" stroke-width="1" stroke-dasharray="4,3"/>
+  <text x="3870" y="925" fill="#888" font-size="9" font-style="italic">re-flight</text>
+
+  <!-- No: continue to handling -->
+  <line x1="3548" y1="955" x2="3548" y2="1010" stroke="#555" stroke-width="1.5" marker-end="url(#arrow)"/>
+  <text x="3565" y="983" fill="#555" font-size="9">No</text>
+
+  <!-- S6-A3: Freight accepted at destination -->
+  <g filter="url(#shadow)">
+    <rect x="3470" y="1010" width="170" height="52" rx="8" fill="#FFF" stroke="#333" stroke-width="1.5"/>
+    <text x="3555" y="1032" text-anchor="middle" fill="#333" font-size="11" font-weight="500">Freight accepted</text>
+    <text x="3555" y="1046" text-anchor="middle" fill="#888" font-size="9">destination handling agent</text>
+  </g>
+
+
+  <!-- ================================================================ -->
+  <!-- STAGE 7: CUSTOMS CLEARANCE                                       -->
+  <!-- ================================================================ -->
+
+  <!-- Arrow: Accepted -> Customs docs -->
+  <line x1="3640" y1="1036" x2="3760" y2="1036" stroke="#555" stroke-width="1.5" marker-end="url(#arrow)"/>
+
+  <!-- S7-G1: Import docs submitted -->
+  <g filter="url(#shadow)">
+    <rect x="3760" y="1010" width="170" height="52" rx="8" fill="#FFF" stroke="#333" stroke-width="1.5"/>
+    <text x="3845" y="1032" text-anchor="middle" fill="#333" font-size="11" font-weight="500">Submit import docs</text>
+    <text x="3845" y="1046" text-anchor="middle" fill="#888" font-size="9">[Customs Portal]</text>
+  </g>
+
+  <!-- Arrow: Docs -> Inspection -->
+  <line x1="3930" y1="1036" x2="3970" y2="1036" stroke="#555" stroke-width="1.5" marker-end="url(#arrow)"/>
+
+  <!-- S7-G2: Customs inspection -->
+  <g filter="url(#shadow)">
+    <rect x="3970" y="1010" width="155" height="52" rx="8" fill="#FFF" stroke="#333" stroke-width="1.5"/>
+    <text x="4047" y="1032" text-anchor="middle" fill="#333" font-size="11" font-weight="500">Customs inspection</text>
+    <text x="4047" y="1046" text-anchor="middle" fill="#888" font-size="9">if triggered</text>
+  </g>
+
+  <!-- Arrow: Inspection -> Incoterm decision -->
+  <line x1="4047" y1="1062" x2="4047" y2="1100" stroke="#555" stroke-width="1.5" marker-end="url(#arrow)"/>
+
+  <!-- S7-D1: DDP or FCA decision (customs responsibility) -->
+  <g class="decision-diamond" data-decision="incoterm-customs" filter="url(#shadow)">
+    <polygon points="4047,1105 4117,1150 4047,1195 3977,1150" fill="#FFF3CD" stroke="#333" stroke-width="1.5"/>
+    <text x="4047" y="1147" text-anchor="middle" fill="#333" font-size="10" font-weight="600">DDP</text>
+    <text x="4047" y="1160" text-anchor="middle" fill="#333" font-size="10" font-weight="600">or FCA?</text>
+  </g>
+
+  <!-- DDP path: tm arranges duties -->
+  <line x1="3977" y1="1150" x2="3830" y2="1150" stroke="#2E7D32" stroke-width="2" marker-end="url(#arrow-green)"/>
+  <text x="3900" y="1142" fill="#2E7D32" font-size="9" font-weight="600">DDP</text>
+  <g filter="url(#shadow)">
+    <rect x="3700" y="1126" width="130" height="48" rx="8" fill="#E8F5E9" stroke="#2E7D32" stroke-width="1.5"/>
+    <text x="3765" y="1146" text-anchor="middle" fill="#2E7D32" font-size="10" font-weight="500">Arrange duties</text>
+    <text x="3765" y="1160" text-anchor="middle" fill="#2E7D32" font-size="9">&amp; VAT payment</text>
+  </g>
+  <!-- DDP continues to customs release -->
+  <line x1="3765" y1="1174" x2="3765" y2="1210" stroke="#2E7D32" stroke-width="1.5"/>
+  <line x1="3765" y1="1210" x2="4200" y2="1210" stroke="#2E7D32" stroke-width="1.5"/>
+
+  <!-- FCA path: buyer responsible -->
+  <line x1="4117" y1="1150" x2="4260" y2="1150" stroke="#E65100" stroke-width="2" marker-end="url(#arrow-orange)"/>
+  <text x="4185" y="1142" fill="#E65100" font-size="9" font-weight="600">FCA</text>
+  <g filter="url(#shadow)">
+    <rect x="4260" y="1126" width="140" height="48" rx="8" fill="#FFF3E0" stroke="#E65100" stroke-width="1.5"/>
+    <text x="4330" y="1146" text-anchor="middle" fill="#E65100" font-size="10" font-weight="500">Buyer responsible</text>
+    <text x="4330" y="1160" text-anchor="middle" fill="#E65100" font-size="9">tm hands off customs</text>
+  </g>
+  <!-- FCA continues to customs release -->
+  <line x1="4330" y1="1174" x2="4330" y2="1210" stroke="#E65100" stroke-width="1.5"/>
+  <line x1="4330" y1="1210" x2="4200" y2="1210" stroke="#E65100" stroke-width="1.5"/>
+
+  <!-- Merge point: Customs release -->
+  <line x1="4200" y1="1210" x2="4200" y2="1240" stroke="#555" stroke-width="1.5" marker-end="url(#arrow)"/>
+
+  <!-- S7-G3: Customs release confirmed (in Last Mile lane now) -->
+  <g filter="url(#shadow)">
+    <rect x="4130" y="1260" width="155" height="48" rx="8" fill="#FFF" stroke="#333" stroke-width="1.5"/>
+    <text x="4207" y="1280" text-anchor="middle" fill="#333" font-size="11" font-weight="500">Customs release</text>
+    <text x="4207" y="1294" text-anchor="middle" fill="#888" font-size="9">confirmed</text>
+  </g>
+
+  <!-- External System: Customs Portal -->
+  <g class="ext-system" data-tooltip="Government customs portal for import declarations, duty calculation, AEO verification, and release authorization">
+    <rect x="3740" y="970" width="210" height="40" rx="8" fill="#E8F4FD" stroke="#2196F3" stroke-width="1.5" stroke-dasharray="5,3"/>
+    <text x="3845" y="987" text-anchor="middle" fill="#1565C0" font-size="10" font-weight="500">[Customs Portal / AEO System]</text>
+    <text x="3845" y="1000" text-anchor="middle" fill="#1976D2" font-size="9">Import clearance &amp; duty calculation</text>
+  </g>
+  <line x1="3845" y1="1010" x2="3845" y2="1010" stroke="#2196F3" stroke-width="1" stroke-dasharray="4,3"/>
+
+
+  <!-- ================================================================ -->
+  <!-- STAGE 8: GROUND HANDLING & LAST MILE                             -->
+  <!-- ================================================================ -->
+
+  <!-- Arrow: Customs release -> Ground handling -->
+  <line x1="4285" y1="1284" x2="4360" y2="1284" stroke="#555" stroke-width="1.5" marker-end="url(#arrow)"/>
+
+  <!-- S8-L1: Ground handling complete -->
+  <g filter="url(#shadow)">
+    <rect x="4360" y="1260" width="155" height="48" rx="8" fill="#FFF" stroke="#333" stroke-width="1.5"/>
+    <text x="4437" y="1280" text-anchor="middle" fill="#333" font-size="11" font-weight="500">Ground handling</text>
+    <text x="4437" y="1294" text-anchor="middle" fill="#888" font-size="9">procedures completed</text>
+  </g>
+
+  <!-- Arrow: Ground -> Courier dispatch -->
+  <line x1="4515" y1="1284" x2="4560" y2="1284" stroke="#555" stroke-width="1.5" marker-end="url(#arrow)"/>
+
+  <!-- S8-L2: Last mile courier dispatched -->
+  <g filter="url(#shadow)">
+    <rect x="4560" y="1260" width="155" height="48" rx="8" fill="#FFF" stroke="#333" stroke-width="1.5"/>
+    <rect x="4560" y="1260" width="4" height="48" rx="2" fill="#E53935"/>
+    <text x="4640" y="1280" text-anchor="middle" fill="#333" font-size="11" font-weight="500">Dispatch courier</text>
+    <text x="4640" y="1294" text-anchor="middle" fill="#888" font-size="9">last mile partner</text>
+  </g>
+
+  <!-- Arrow: Dispatch -> Incoterm decision for delivery destination -->
+  <line x1="4637" y1="1308" x2="4637" y2="1350" stroke="#555" stroke-width="1.5" marker-end="url(#arrow)"/>
+
+  <!-- S8-D1: DDP or FCA delivery destination -->
+  <g class="decision-diamond" data-decision="incoterm-delivery" filter="url(#shadow)">
+    <polygon points="4637,1355 4707,1400 4637,1445 4567,1400" fill="#FFF3CD" stroke="#333" stroke-width="1.5"/>
+    <text x="4637" y="1397" text-anchor="middle" fill="#333" font-size="10" font-weight="600">DDP</text>
+    <text x="4637" y="1410" text-anchor="middle" fill="#333" font-size="10" font-weight="600">or FCA?</text>
+  </g>
+
+  <!-- DDP: door-to-door -->
+  <line x1="4567" y1="1400" x2="4440" y2="1400" stroke="#2E7D32" stroke-width="2" marker-end="url(#arrow-green)"/>
+  <text x="4500" y="1392" fill="#2E7D32" font-size="9" font-weight="600">DDP</text>
+  <g filter="url(#shadow)">
+    <rect x="4300" y="1376" width="140" height="48" rx="8" fill="#E8F5E9" stroke="#2E7D32" stroke-width="1.5"/>
+    <text x="4370" y="1396" text-anchor="middle" fill="#2E7D32" font-size="10" font-weight="500">Door-to-door</text>
+    <text x="4370" y="1410" text-anchor="middle" fill="#2E7D32" font-size="9">named street address</text>
+  </g>
+  <line x1="4370" y1="1424" x2="4370" y2="1460" stroke="#2E7D32" stroke-width="1.5"/>
+  <line x1="4370" y1="1460" x2="4800" y2="1460" stroke="#2E7D32" stroke-width="1.5"/>
+
+  <!-- FCA: carrier location -->
+  <line x1="4707" y1="1400" x2="4810" y2="1400" stroke="#E65100" stroke-width="2" marker-end="url(#arrow-orange)"/>
+  <text x="4760" y="1392" fill="#E65100" font-size="9" font-weight="600">FCA</text>
+  <g filter="url(#shadow)">
+    <rect x="4810" y="1376" width="150" height="48" rx="8" fill="#FFF3E0" stroke="#E65100" stroke-width="1.5"/>
+    <text x="4885" y="1396" text-anchor="middle" fill="#E65100" font-size="10" font-weight="500">Carrier location</text>
+    <text x="4885" y="1410" text-anchor="middle" fill="#E65100" font-size="9">named fixed point</text>
+  </g>
+  <line x1="4885" y1="1424" x2="4885" y2="1460" stroke="#E65100" stroke-width="1.5"/>
+  <line x1="4885" y1="1460" x2="4800" y2="1460" stroke="#E65100" stroke-width="1.5"/>
+
+
+  <!-- ================================================================ -->
+  <!-- STAGE 9: POD & CASE CLOSURE                                      -->
+  <!-- ================================================================ -->
+
+  <!-- Merge into POD -->
+  <line x1="4800" y1="1460" x2="4800" y2="1410" stroke="#555" stroke-width="1.5"/>
+  <line x1="4800" y1="1410" x2="4800" y2="1350" stroke="#555" stroke-width="1.5"/>
+  <line x1="4800" y1="1350" x2="4990" y2="1350" stroke="#555" stroke-width="1.5" marker-end="url(#arrow)"/>
+
+  <!-- S9-L1: POD captured (parallelogram) -->
+  <g filter="url(#shadow)">
+    <polygon points="5000,1328 5145,1328 5125,1372 4980,1372" fill="#FFF" stroke="#333" stroke-width="1.5"/>
+    <text x="5062" y="1347" text-anchor="middle" fill="#333" font-size="11" font-weight="500">POD captured</text>
+    <text x="5062" y="1361" text-anchor="middle" fill="#888" font-size="9">Proof of Delivery</text>
+  </g>
+
+  <!-- Arrow: POD -> Notify customer (up to Customer lane) -->
+  <line x1="5062" y1="1328" x2="5062" y2="145" stroke="#555" stroke-width="1" stroke-dasharray="4,3"/>
+  <g filter="url(#shadow)">
+    <rect x="4995" y="90" width="140" height="50" rx="8" fill="#FFF" stroke="#333" stroke-width="1.5"/>
+    <text x="5065" y="112" text-anchor="middle" fill="#333" font-size="11" font-weight="500">Delivery confirmed</text>
+    <text x="5065" y="126" text-anchor="middle" fill="#888" font-size="9">notification received</text>
+  </g>
+
+  <!-- Arrow: POD -> Case closed (continue right in Ops lane) -->
+  <line x1="5062" y1="1328" x2="5062" y2="440" stroke="#555" stroke-width="1" stroke-dasharray="0"/>
+  <!-- Ops lane actions for case closure -->
+  <line x1="5062" y1="1350" x2="5160" y2="1350" stroke="#555" stroke-width="1.5"/>
+  <line x1="5160" y1="1350" x2="5160" y2="430" stroke="#555" stroke-width="1.5" marker-end="url(#arrow)"/>
+
+  <!-- S9-O1: Case closed -->
+  <g filter="url(#shadow)">
+    <rect x="5090" y="375" width="155" height="52" rx="8" fill="#FFF" stroke="#333" stroke-width="1.5"/>
+    <text x="5167" y="398" text-anchor="middle" fill="#333" font-size="11" font-weight="500">Close case</text>
+    <text x="5167" y="412" text-anchor="middle" fill="#888" font-size="9">[Order Mgmt System]</text>
+  </g>
+
+  <!-- Arrow: Case closed -> Invoice -->
+  <line x1="5245" y1="401" x2="5280" y2="401" stroke="#555" stroke-width="1.5" marker-end="url(#arrow)"/>
+
+  <!-- S9-O2: Invoice triggered (parallelogram) -->
+  <g filter="url(#shadow)">
+    <polygon points="5290,379 5400,379 5380,423 5270,423" fill="#FFF" stroke="#333" stroke-width="1.5"/>
+    <text x="5335" y="398" text-anchor="middle" fill="#333" font-size="11" font-weight="500">Invoice</text>
+    <text x="5335" y="412" text-anchor="middle" fill="#888" font-size="9">triggered</text>
+  </g>
+
+</svg>
+</div>
+
+<!-- LEGEND -->
+<div class="legend">
+  <div class="legend-title">Legend</div>
+  <div class="legend-row">
+    <svg class="legend-shape" width="28" height="18"><rect x="1" y="1" width="26" height="16" rx="4" fill="#FFF" stroke="#333" stroke-width="1.2"/></svg>
+    <span>Process step</span>
+  </div>
+  <div class="legend-row">
+    <svg class="legend-shape" width="28" height="18"><polygon points="14,1 27,9 14,17 1,9" fill="#FFF3CD" stroke="#333" stroke-width="1.2"/></svg>
+    <span>Decision point</span>
+  </div>
+  <div class="legend-row">
+    <svg class="legend-shape" width="28" height="18"><polygon points="5,1 27,1 23,17 1,17" fill="#FFF" stroke="#333" stroke-width="1.2"/></svg>
+    <span>Data input / output</span>
+  </div>
+  <div class="legend-row">
+    <svg class="legend-shape" width="28" height="18"><rect x="1" y="1" width="26" height="16" rx="4" fill="#E8F4FD" stroke="#2196F3" stroke-width="1.2" stroke-dasharray="3,2"/></svg>
+    <span>External system</span>
+  </div>
+  <div class="legend-row">
+    <svg class="legend-shape" width="28" height="18"><rect x="1" y="1" width="4" height="16" rx="1" fill="#E53935"/><rect x="5" y="1" width="22" height="16" rx="0" fill="#FFF" stroke="#333" stroke-width="1.2"/></svg>
+    <span>Time-critical SLA</span>
+  </div>
+  <div class="legend-row">
+    <svg class="legend-shape" width="28" height="4" style="margin:7px 0"><line x1="0" y1="2" x2="28" y2="2" stroke="#2E7D32" stroke-width="2"/></svg>
+    <span style="color:#2E7D32">DDP path</span>
+  </div>
+  <div class="legend-row">
+    <svg class="legend-shape" width="28" height="4" style="margin:7px 0"><line x1="0" y1="2" x2="28" y2="2" stroke="#E65100" stroke-width="2"/></svg>
+    <span style="color:#E65100">FCA path</span>
+  </div>
+</div>
+
+<!-- WATERMARK -->
+<div class="watermark">mockup by 21.</div>
+
+<script>
+(function() {
+  const tooltip = document.getElementById('tooltip');
+
+  // External system tooltips
+  document.querySelectorAll('.ext-system').forEach(function(el) {
+    el.style.cursor = 'pointer';
+    el.addEventListener('mouseenter', function(e) {
+      const text = el.getAttribute('data-tooltip');
+      if (!text) return;
+      tooltip.textContent = text;
+      tooltip.style.opacity = '1';
+      const rect = el.getBoundingClientRect();
+      tooltip.style.left = (rect.left + window.scrollX) + 'px';
+      tooltip.style.top = (rect.top + window.scrollY - 50) + 'px';
+    });
+    el.addEventListener('mouseleave', function() {
+      tooltip.style.opacity = '0';
+    });
+  });
+
+  // Decision diamond hover: highlight outgoing paths
+  document.querySelectorAll('.decision-diamond').forEach(function(el) {
+    el.style.cursor = 'pointer';
+    el.addEventListener('mouseenter', function() {
+      el.querySelector('polygon').setAttribute('stroke-width', '2.5');
+    });
+    el.addEventListener('mouseleave', function() {
+      el.querySelector('polygon').setAttribute('stroke-width', '1.5');
+    });
+  });
+})();
+</script>
+
+</body>
+</html>
